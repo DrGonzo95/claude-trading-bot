@@ -1,0 +1,32 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot de trading simulado</title>
+<style>:root{--bg:#fff;--fg:#1a1a1a;--mu:#777;--ln:#e5e5e5;--up:#0a8f4e;--dn:#d33}
+@media(prefers-color-scheme:dark){:root{--bg:#141414;--fg:#eee;--mu:#999;--ln:#333;--up:#3ddc84;--dn:#ff6b6b}}
+body{background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;max-width:860px;margin:0 auto;padding:20px}
+.k{display:flex;gap:24px;flex-wrap:wrap;margin:12px 0}.k div span{display:block;color:var(--mu);font-size:12px}.k b{font-size:24px}
+table{width:100%;border-collapse:collapse;margin:8px 0 24px}td,th{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:left;font-size:13px}
+.up{color:var(--up)}.dn{color:var(--dn)}svg{width:100%;height:180px}.w{overflow-x:auto}</style></head><body>
+<h2>Bot de trading simulado</h2><div id="u" style="color:var(--mu)">Cargando…</div>
+<div class="k"><div><span>Equity</span><b id="e"></b></div><div><span>Retorno</span><b id="r"></b></div><div><span>Efectivo</span><b id="c"></b></div><div><span>Operaciones</span><b id="n"></b></div></div>
+<svg id="g" viewBox="0 0 800 180" preserveAspectRatio="none"></svg>
+<h3>Posiciones abiertas</h3><div class="w"><table id="p"></table></div>
+<h3>Últimas operaciones</h3><div class="w"><table id="t"></table></div>
+<p style="color:var(--mu);font-size:12px">Simulación con dinero ficticio. No es asesoramiento financiero.</p>
+<script>
+const $=i=>document.getElementById(i),f=n=>n.toLocaleString("es-AR",{maximumFractionDigits:2});
+function row(t,c,h){const r=document.createElement("tr");c.forEach(x=>{const d=document.createElement(h?"th":"td");d.textContent=x[0];if(x[1])d.className=x[1];r.appendChild(d)});t.appendChild(r)}
+fetch("state.json?"+Date.now()).then(r=>r.json()).then(s=>{
+const eq=s.equity.length?s.equity[s.equity.length-1][1]:s.start,ret=(eq/s.start-1)*100;
+$("u").textContent="Actualizado: "+s.updated+" UTC";$("e").textContent="$"+f(eq);
+$("r").textContent=(ret>=0?"+":"")+f(ret)+"%";$("r").className=ret>=0?"up":"dn";
+$("c").textContent="$"+f(s.cash);$("n").textContent=s.trades.length;
+const v=s.equity.map(x=>x[1]);if(v.length>1){const a=Math.min(...v),b=Math.max(...v)||1,m=b-a||1;
+const pts=v.map((y,i)=>(i/(v.length-1)*800)+","+(170-(y-a)/m*160)).join(" ");
+$("g").innerHTML='<polyline fill="none" stroke="currentColor" stroke-width="2" points="'+pts+'"/>'}
+const p=$("p");row(p,[["Par"],["Cantidad"],["Entrada"],["Precio"],["Stop"],["P&L"]].map(x=>x),1);
+Object.entries(s.positions).forEach(([k,o])=>{const px=s.prices[k]||o.entry,pl=(px-o.entry)*o.qty;
+row(p,[[k],[f(o.qty)],[f(o.entry)],[f(px)],[f(o.stop)],[f(pl),pl>=0?"up":"dn"]])});
+const t=$("t");row(t,[["Fecha"],["Par"],["Lado"],["Precio"],["P&L"],["Motivo"]],1);
+s.trades.slice().reverse().slice(0,30).forEach(x=>row(t,[[x.t.slice(0,16).replace("T"," ")],[x.pair],[x.side],[f(x.px)],[f(x.pnl),x.pnl>=0?"up":"dn"],[x.why]]))
+}).catch(()=>$("u").textContent="Todavía no hay datos: ejecutá el workflow una vez (ver README).");
+</script></body></html>
